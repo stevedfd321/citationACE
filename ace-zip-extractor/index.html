@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ACE – ZIP Validator + Viewer (Gates 0–4 + Verified + XML + OCR) v8.1 (No-Detach Fix)</title>
+
+  <style>
+    :root{
+      --bg:#0b0f14; --panel:#111827; --muted:#94a3b8; --text:#e5e7eb;
+      --line:#1f2937; --btn:#2563eb; --btn2:#334155;
+      --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; background:var(--bg); color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+    .wrap{ padding:18px; }
+    .grid{ display:flex; gap:14px; align-items:stretch; flex-wrap:wrap; }
+    .panel{
+      flex:1;
+      background:linear-gradient(180deg, rgba(17,24,39,.92), rgba(15,23,42,.92));
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:14px;
+      box-shadow: 0 10px 28px rgba(0,0,0,.35);
+      min-height: 560px;
+      overflow:hidden;
+    }
+    .panel.small{ flex:0.95; min-width: 320px; }
+    .panel.viewer{ flex:1.4; min-width: 420px; }
+    .panel.results{ flex:1.05; min-width: 360px; }
+
+    h2{ margin:0 0 10px; font-weight:820; letter-spacing:.2px; }
+    h3{ margin:14px 0 8px; font-weight:740; }
+    .row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+
+    input[type="file"]{
+      background:rgba(255,255,255,.06);
+      border:1px solid var(--line);
+      padding:10px;
+      border-radius:10px;
+      color:var(--text);
+      max-width:100%;
+    }
+    button{
+      background:var(--btn);
+      color:white;
+      border:none;
+      padding:10px 14px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:820;
+    }
+    button.secondary{ background:var(--btn2); }
+    button.danger{ background:rgba(239,68,68,.85); }
+    button:disabled{ opacity:.55; cursor:not-allowed; }
+
+    .muted{ color:var(--muted); font-size:13px; line-height:1.4; }
+    ul{ margin:8px 0 0; padding-left:18px; }
+    li{ margin:6px 0; color:#cbd5e1; word-break:break-word; }
+
+    pre{
+      background:rgba(2,6,23,.78);
+      border:1px solid rgba(148,163,184,.18);
+      padding:12px;
+      border-radius:12px;
+      overflow:auto;
+      max-height: 260px;
+      line-height:1.45;
+      white-space:pre-wrap;
+    }
+
+    .tabs{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .tab{
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(148,163,184,.18);
+      color:var(--text);
+      padding:8px 10px;
+      border-radius:999px;
+      cursor:pointer;
+      font-weight:820;
+      font-size:13px;
+      user-select:none;
+    }
+    .tab.active{
+      background:rgba(37,99,235,.22);
+      border-color:rgba(37,99,235,.55);
+    }
+
+    .viewbox{
+      margin-top:10px;
+      border:1px solid rgba(148,163,184,.18);
+      border-radius:12px;
+      background:rgba(2,6,23,.55);
+      height: 610px;
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+    }
+    .viewbar{
+      padding:8px 10px;
+      border-bottom:1px solid rgba(148,163,184,.18);
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+    }
+    .left{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .pill{
+      padding:2px 8px;
+      border-radius:999px;
+      border:1px solid rgba(148,163,184,.22);
+      color:#cbd5e1;
+      font-size:12px;
+      background:rgba(255,255,255,.04);
+    }
+
+    .linkbtn{
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(148,163,184,.2);
+      padding:6px 10px;
+      border-radius:10px;
+      font-weight:840;
+      color:#e5e7eb;
+      cursor:pointer;
+    }
+
+    .pdfWrap{ flex:1; display:none; overflow:auto; padding:10px; }
+    canvas{ max-width:100%; height:auto; border-radius:8px; background:white; }
+
+    .pdfControls{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .pdfControls button{ padding:6px 10px; border-radius:10px; font-weight:840; }
+    .pdfControls .mini{
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(148,163,184,.2);
+      color:#e5e7eb;
+    }
+    iframe{ width:100%; height:100%; border:0; background:white; display:none; }
+    .textpane{
+      flex:1;
+      overflow:auto;
+      padding:10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size:12px;
+      white-space:pre-wrap;
+      color:#e5e7eb;
+      display:none;
+    }
+    .hint{ color:#94a3b8; font-size:12px; margin-top:8px; }
+
+    #gateCards{ display:flex; flex-direction:column; gap:10px; margin-top:10px; }
+    .gateCard{
+      border:1px solid rgba(148,163,184,.18);
+      background:rgba(2,6,23,.55);
+      border-radius:14px;
+      padding:12px;
+    }
+    .gateTop{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+    .gateName{ font-weight:900; }
+    .badge{
+      padding:4px 10px; border-radius:999px; font-weight:900; font-size:12px;
+      border:1px solid rgba(148,163,184,.22);
+    }
+    .badge.pass{ background:rgba(34,197,94,.18); border-color:rgba(34,197,94,.5); }
+    .badge.warn{ background:rgba(245,158,11,.18); border-color:rgba(245,158,11,.55); }
+    .badge.fail{ background:rgba(239,68,68,.18); border-color:rgba(239,68,68,.55); }
+    .gateBody{ margin-top:8px; color:#cbd5e1; font-size:13px; line-height:1.55; white-space:pre-wrap; }
+    .gateVerified{
+      margin-top:10px;
+      padding:8px 10px;
+      border-radius:12px;
+      background:rgba(37,99,235,.14);
+      border:1px solid rgba(37,99,235,.35);
+      font-weight:850;
+    }
+
+    .tableWrap{
+      border:1px solid rgba(148,163,184,.18);
+      background:rgba(2,6,23,.55);
+      border-radius:14px;
+      overflow:hidden;
+    }
+    .vTable{ width:100%; border-collapse:collapse; font-size:13px; }
+    .vTable th, .vTable td{
+      padding:10px 10px;
+      border-bottom:1px solid rgba(148,163,184,.14);
+      vertical-align:top;
+    }
+    .vTable th{
+      width:170px;
+      text-align:left;
+      color:#cbd5e1;
+      font-weight:900;
+      background:rgba(255,255,255,.03);
+    }
+    .vTable td{ color:#e5e7eb; }
+    .kpill{
+      display:inline-block;
+      padding:4px 10px;
+      margin:4px 6px 0 0;
+      border-radius:999px;
+      border:1px solid rgba(148,163,184,.22);
+      background:rgba(255,255,255,.05);
+      font-size:12px;
+      color:#e5e7eb;
+    }
+    .smallNote{ color:#94a3b8; font-size:12px; margin-top:6px; }
+
+    .toggle{
+      display:flex; align-items:center; gap:8px;
+      padding:8px 10px; border-radius:12px;
+      border:1px solid rgba(148,163,184,.18);
+      background:rgba(2,6,23,.55);
+      margin-top:10px;
+      font-size:13px;
+      color:#cbd5e1;
+      user-select:none;
+    }
+    .toggle input{ transform:scale(1.15); }
+    .rowline{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+    input[type="number"]{
+      width:80px;
+      background:rgba(255,255,255,.06);
+      border:1px solid var(--line);
+      padding:8px 10px;
+      border-radius:10px;
+      color:var(--text);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="grid">
+
+      <div class="panel small">
+        <h2>Upload ZIP</h2>
+        <div class="row">
+          <input type="file" id="zipInput" accept=".zip" />
+          <button id="runBtn" onclick="runPipeline()">Run</button>
+          <button class="secondary" onclick="resetUI()">Reset</button>
+          <button class="danger" id="manualOcrBtn" onclick="manualOcrPages110()" disabled>Manual OCR (p1–10)</button>
+        </div>
+
+        <div class="toggle">
+          <input type="checkbox" id="forceOcr" />
+          <label for="forceOcr"><b>Force OCR (always)</b></label>
+        </div>
+
+        <div class="rowline">
+          <span class="muted"><b>OCR pages:</b></span>
+          <input type="number" id="ocrPagesN" value="3" min="1" max="12" />
+          <span class="muted">(Gate 0.5 arXiv scan pages)</span>
+        </div>
+
+        <div class="muted" style="margin-top:10px;">
+          ZIP should contain: <b>PDF</b>, <b>HTML</b>, <b>_Api.xml</b>, <b>_Scrapping.xml</b>
+        </div>
+
+        <h3>Files detected</h3>
+        <ul id="fileList"></ul>
+
+        <h3 style="margin-top:16px;">Viewer status</h3>
+        <div class="muted" id="viewerStatus">Upload a ZIP to preview support docs.</div>
+      </div>
+
+      <div class="panel viewer">
+        <h2>Support Docs Viewer</h2>
+
+        <div class="tabs">
+          <div class="tab active" data-tab="pdf" onclick="switchTab('pdf')">PDF (PDF.js)</div>
+          <div class="tab" data-tab="html" onclick="switchTab('html')">HTML Summary</div>
+          <div class="tab" data-tab="api" onclick="switchTab('api')">API XML</div>
+          <div class="tab" data-tab="scrape" onclick="switchTab('scrape')">Scrape XML</div>
+        </div>
+
+        <div class="viewbox">
+          <div class="viewbar">
+            <div class="left">
+              <span class="pill" id="docName">No file loaded</span>
+              <span class="pill" id="docMeta">—</span>
+              <span class="pill" id="pdfMeta" style="display:none;">Page — / —</span>
+            </div>
+
+            <div class="pdfControls" id="pdfControls" style="display:none;">
+              <button class="mini" onclick="pdfPrev()">Prev</button>
+              <button class="mini" onclick="pdfNext()">Next</button>
+              <button class="mini" onclick="pdfZoomOut()">-</button>
+              <button class="mini" onclick="pdfZoomIn()">+</button>
+              <button class="linkbtn" onclick="downloadCurrent()" id="downloadBtn" disabled>Download</button>
+            </div>
+
+            <div class="right" id="nonPdfControls">
+              <button class="linkbtn" onclick="downloadCurrent()" id="downloadBtn2" disabled>Download</button>
+            </div>
+          </div>
+
+          <div class="pdfWrap" id="pdfWrap">
+            <canvas id="pdfCanvas"></canvas>
+          </div>
+
+          <iframe id="htmlFrame" sandbox="allow-same-origin"></iframe>
+
+          <div id="apiPane" class="textpane"></div>
+          <div id="scrapePane" class="textpane"></div>
+        </div>
+
+        <div class="hint">
+          Gate 0.5 is STRICT: PDF trusted only if readable text exists OR OCR finds arXiv ID on pages 1–N.
+          Keywords are captured ONLY from a short “Keywords:” line (prevents grabbing the introduction).
+        </div>
+      </div>
+
+      <div class="panel results">
+        <h2>Gate Results</h2>
+        <div id="gateCards"></div>
+
+        <h2 style="margin-top:14px;">Verified Info</h2>
+        <div id="verifiedWrap" style="margin-top:10px;"></div>
+
+        <div class="row" style="margin-top:10px; gap:10px;">
+          <button id="genXmlBtn" onclick="generateXML()" disabled>Generate XML</button>
+          <button class="secondary" id="valXmlBtn" onclick="validateXML()" disabled>Validate XML (later)</button>
+        </div>
+
+        <div class="muted" id="verifiedHint" style="margin-top:8px;">
+          If PDF is image-only, OCR is used for Gate 0.5 + best-effort abstract/keywords.
+        </div>
+
+        <h2 style="margin-top:12px;">Raw Log</h2>
+        <pre id="output">Waiting for ZIP…</pre>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <script>
+    const state = {
+      zip: null,
+      files: { pdf:null, html:null, api:null, scrape:null },
+      blobs: { pdfBytes:null, htmlUrl:null, apiText:"", scrapeText:"" },
+      currentTab: "pdf",
+      pdfDoc: null,
+      pdfPage: 1,
+      pdfScale: 1.25,
+      rendering: false,
+      htmlText: "",
+      ocrCache: new Map(),
+      lastOcrText: ""
+    };
+
+    const verified = {
+      arxivId: null,
+      version: null,
+      confirmed: false,
+      title: null,
+      abstract: null,
+      keywords: [],
+      authors: [],
+      affiliations: [],
+      notes: []
+    };
+
+    function $(id){ return document.getElementById(id); }
+    function cleanSpaces(s){ return (s||"").replace(/\s+/g," ").trim(); }
+
+    function escapeHtml(s){
+      return (s ?? "").toString()
+        .replace(/&/g,"&amp;").replace(/</g,"&lt;")
+        .replace(/>/g,"&gt;").replace(/"/g,"&quot;")
+        .replace(/'/g,"&apos;");
+    }
+    const escapeXml = escapeHtml;
+
+    function appendLog(line){
+      const out = $("output");
+      out.textContent += (out.textContent.endsWith("\n") ? "" : "\n") + line + "\n";
+    }
+
+    // =========================
+    // CRITICAL FIX: Safe bytes + no-worker for OCR/text
+    // =========================
+    function cloneU8(u8){
+      if (!u8) throw new Error("cloneU8: missing bytes");
+      return new Uint8Array(u8); // new backing buffer
+    }
+    function getSafePdfBytes(){
+      return cloneU8(state.blobs.pdfBytes);
+    }
+
+    function resetGateCards(){ $("gateCards").innerHTML = ""; }
+    function addGateCard({ name, status, bodyLines=[], verifiedLine=null }){
+      const box = $("gateCards");
+      const card = document.createElement("div");
+      card.className = "gateCard";
+
+      const badgeClass = status === "PASS" ? "pass" : status === "WARN" ? "warn" : "fail";
+      const badgeText = status === "PASS" ? "PASSED" : status === "WARN" ? "WARN" : "FAILED";
+
+      card.innerHTML = `
+        <div class="gateTop">
+          <div class="gateName">${escapeHtml(name)}</div>
+          <div class="badge ${badgeClass}">${badgeText}</div>
+        </div>
+        <div class="gateBody">${escapeHtml(bodyLines.join("\n"))}</div>
+        ${verifiedLine ? `<div class="gateVerified">${escapeHtml(verifiedLine)}</div>` : ""}
+      `;
+      box.appendChild(card);
+    }
+
+    function setVerified(patch){
+      Object.assign(verified, patch);
+      renderVerifiedInfo();
+    }
+
+    function renderVerifiedInfo(){
+      const wrap = $("verifiedWrap");
+      const idv = verified.arxivId ? `arXiv:${verified.arxivId}${verified.version || ""}` : "—";
+      const status = verified.confirmed ? "✅ CONFIRMED" : "⚠ NOT CONFIRMED";
+
+      const kws = verified.keywords || [];
+      const authors = verified.authors || [];
+      const affs = verified.affiliations || [];
+
+      const kwsHtml = kws.length
+        ? kws.map(k => `<span class="kpill">${escapeHtml(k)}</span>`).join("")
+        : `<span class="muted">—</span>`;
+
+      const authHtml = authors.length
+        ? `<ol style="margin:0; padding-left:18px;">${authors.map(a=>`<li>${escapeHtml(a)}</li>`).join("")}</ol>`
+        : `<span class="muted">—</span>`;
+
+      const affHtml = affs.length
+        ? `<ol style="margin:0; padding-left:18px;">${affs.map(a=>`<li>${escapeHtml(a)}</li>`).join("")}</ol>`
+        : `<span class="muted">—</span>`;
+
+      const noteHtml = verified.notes?.length
+        ? `<div class="smallNote">${verified.notes.map(n=>`• ${escapeHtml(n)}`).join("<br/>")}</div>`
+        : "";
+
+      wrap.innerHTML = `
+        <div class="tableWrap">
+          <table class="vTable">
+            <tr><th>Status</th><td>${status}</td></tr>
+            <tr><th>arXiv</th><td><b>${escapeHtml(idv)}</b>${noteHtml}</td></tr>
+            <tr><th>Title</th><td>${verified.title ? escapeHtml(verified.title) : "<span class='muted'>—</span>"}</td></tr>
+            <tr><th>Abstract</th><td>${verified.abstract ? escapeHtml(verified.abstract) : "<span class='muted'>—</span>"}</td></tr>
+            <tr><th>Keywords</th><td>${kwsHtml}</td></tr>
+            <tr><th>Authors</th><td>${authHtml}</td></tr>
+            <tr><th>Affiliations</th><td>${affHtml}</td></tr>
+          </table>
+        </div>
+      `;
+
+      const canGenerate = !!verified.arxivId;
+      $("genXmlBtn").disabled = !canGenerate;
+      $("valXmlBtn").disabled = !canGenerate;
+    }
+
+    function cleanupBlobUrls(){
+      try{ if(state.blobs.htmlUrl) URL.revokeObjectURL(state.blobs.htmlUrl); }catch(e){}
+    }
+
+    function resetUI(){
+      $("fileList").innerHTML = "";
+      $("output").textContent = "Waiting for ZIP…";
+      $("zipInput").value = "";
+      $("viewerStatus").textContent = "Upload a ZIP to preview support docs.";
+      resetGateCards();
+
+      cleanupBlobUrls();
+      state.zip = null;
+      state.files = { pdf:null, html:null, api:null, scrape:null };
+      state.blobs = { pdfBytes:null, htmlUrl:null, apiText:"", scrapeText:"" };
+      state.htmlText = "";
+      state.ocrCache.clear();
+      state.lastOcrText = "";
+
+      state.currentTab = "pdf";
+      state.pdfDoc = null;
+      state.pdfPage = 1;
+      state.pdfScale = 1.25;
+
+      $("htmlFrame").src = "about:blank";
+      $("apiPane").textContent = "";
+      $("scrapePane").textContent = "";
+
+      const ctx = $("pdfCanvas").getContext("2d");
+      if (ctx) ctx.clearRect(0,0,$("pdfCanvas").width,$("pdfCanvas").height);
+
+      $("docName").textContent = "No file loaded";
+      $("docMeta").textContent = "—";
+      $("pdfMeta").style.display = "none";
+
+      $("downloadBtn").disabled = true;
+      $("downloadBtn2").disabled = true;
+      $("manualOcrBtn").disabled = true;
+
+      Object.assign(verified, {
+        arxivId:null, version:null, confirmed:false, title:null, abstract:null,
+        keywords:[], authors:[], affiliations:[], notes:[]
+      });
+      renderVerifiedInfo();
+
+      switchTab("pdf");
+    }
+
+    function findFile(zip, pattern) {
+      const name = Object.keys(zip.files).find(f => pattern.test(f));
+      return name ? zip.files[name] : null;
+    }
+
+    function switchTab(tab){
+      state.currentTab = tab;
+      Array.from(document.querySelectorAll(".tab"))
+        .forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
+
+      $("pdfWrap").style.display = "none";
+      $("htmlFrame").style.display = "none";
+      $("apiPane").style.display = "none";
+      $("scrapePane").style.display = "none";
+
+      const hasZip = !!state.zip;
+      $("downloadBtn").disabled = !hasZip;
+      $("downloadBtn2").disabled = !hasZip;
+
+      const isPdf = tab === "pdf";
+      $("pdfControls").style.display = isPdf ? "flex" : "none";
+      $("nonPdfControls").style.display = isPdf ? "none" : "block";
+      $("pdfMeta").style.display = isPdf ? "inline-block" : "none";
+
+      if(tab === "pdf"){
+        $("docName").textContent = "PDF";
+        $("docMeta").textContent = state.files.pdf ? "loaded" : "missing";
+        $("pdfWrap").style.display = "block";
+        if (state.pdfDoc) renderPdfPage();
+      } else if(tab === "html"){
+        $("docName").textContent = "HTML Summary";
+        $("docMeta").textContent = state.files.html ? "loaded" : "missing";
+        $("htmlFrame").style.display = "block";
+      } else if(tab === "api"){
+        $("docName").textContent = "API XML";
+        $("docMeta").textContent = state.files.api ? "loaded" : "missing";
+        $("apiPane").style.display = "block";
+      } else if(tab === "scrape"){
+        $("docName").textContent = "Scrape XML";
+        $("docMeta").textContent = state.files.scrape ? "loaded" : "missing";
+        $("scrapePane").style.display = "block";
+      }
+    }
+
+    // ===== Viewer (WORKER ON) =====
+    async function loadPdfViewer(){
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+      const task = pdfjsLib.getDocument({ data: getSafePdfBytes() });
+      state.pdfDoc = await task.promise;
+      state.pdfPage = 1;
+      state.pdfScale = 1.25;
+      updatePdfMeta();
+      await renderPdfPage();
+    }
+
+    function updatePdfMeta(){
+      if (!state.pdfDoc) { $("pdfMeta").textContent = "Page — / —"; return; }
+      $("pdfMeta").textContent = `Page ${state.pdfPage} / ${state.pdfDoc.numPages}  |  Zoom ${Math.round(state.pdfScale*100)}%`;
+    }
+
+    async function renderPdfPage(){
+      if (!state.pdfDoc || state.rendering) return;
+      state.rendering = true;
+      try{
+        updatePdfMeta();
+        const page = await state.pdfDoc.getPage(state.pdfPage);
+        const viewport = page.getViewport({ scale: state.pdfScale });
+
+        const canvas = $("pdfCanvas");
+        const ctx = canvas.getContext("2d");
+
+        canvas.width = Math.floor(viewport.width);
+        canvas.height = Math.floor(viewport.height);
+
+        await page.render({ canvasContext: ctx, viewport }).promise;
+      } finally {
+        state.rendering = false;
+      }
+    }
+
+    function pdfPrev(){ if (!state.pdfDoc) return; state.pdfPage = Math.max(1, state.pdfPage - 1); renderPdfPage(); }
+    function pdfNext(){ if (!state.pdfDoc) return; state.pdfPage = Math.min(state.pdfDoc.numPages, state.pdfPage + 1); renderPdfPage(); }
+    function pdfZoomIn(){ if (!state.pdfDoc) return; state.pdfScale = Math.min(3.0, state.pdfScale + 0.15); renderPdfPage(); }
+    function pdfZoomOut(){ if (!state.pdfDoc) return; state.pdfScale = Math.max(0.6, state.pdfScale - 0.15); renderPdfPage(); }
+
+    function downloadCurrent(){
+      if(!state.zip) return;
+
+      let blob = null;
+      let filename = "download.txt";
+
+      if(state.currentTab === "pdf"){
+        blob = new Blob([cloneU8(state.blobs.pdfBytes)], { type:"application/pdf" });
+        filename = "support.pdf";
+      } else if(state.currentTab === "html"){
+        blob = new Blob([state.htmlText || ""], { type:"text/html;charset=utf-8" });
+        filename = "summary.html";
+      } else if(state.currentTab === "api"){
+        blob = new Blob([state.blobs.apiText || ""], { type:"application/xml" });
+        filename = "api.xml";
+      } else if(state.currentTab === "scrape"){
+        blob = new Blob([state.blobs.scrapeText || ""], { type:"application/xml" });
+        filename = "scrape.xml";
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url), 500);
+    }
+
+    // ===== Text extraction (WORKER OFF) =====
+    async function extractPdfTextFromBytes(maxPages=3){
+      const loadingTask = pdfjsLib.getDocument({
+        data: getSafePdfBytes(),
+        disableWorker: true
+      });
+      const pdf = await loadingTask.promise;
+
+      let text = "";
+      const pagesToRead = Math.min(maxPages, pdf.numPages);
+      for (let p = 1; p <= pagesToRead; p++) {
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        const strings = content.items.map(it => it.str);
+        text += "\n" + strings.join(" ");
+      }
+      return text;
+    }
+
+    function assessPdfReadability(pdfText) {
+      const t = cleanSpaces(pdfText || "");
+      const charCount = t.length;
+      const words = t ? t.split(/\s+/).filter(Boolean) : [];
+      const wordCount = words.length;
+
+      const letters = t.replace(/[^A-Za-z]/g, "");
+      const uniqueChars = new Set(letters.split("")).size;
+      const uniqueCharRatio = letters.length ? uniqueChars / letters.length : 0;
+
+      const readable = (charCount >= 450 && wordCount >= 90) || (charCount >= 900);
+      const looksGarbage = letters.length > 140 && uniqueCharRatio < 0.03;
+
+      return {
+        readable: readable && !looksGarbage,
+        charCount,
+        wordCount,
+        uniqueCharRatio: Number(uniqueCharRatio.toFixed(4)),
+        looksGarbage
+      };
+    }
+
+    // ========= PARSERS =========
+    function extractArxivIdFromText(t) {
+      const m = (t || "").match(/(?:arXiv:)?(\d{4}\.\d{5})(?:v(\d+))?/i);
+      if (!m) return null;
+      return { id: m[1], version: m[2] ? `v${m[2]}` : null };
+    }
+
+    function extractVersionFromScrapeXml(xmlText) {
+      const idMatch = (xmlText || "").match(/<item[^>]*\bid="(\d{4}\.\d{5})"/i);
+      const vMatch  = (xmlText || "").match(/<version[^>]*\bnumber="\[v(\d+)\]"/i);
+      return { id: idMatch ? idMatch[1] : null, version: vMatch ? `v${vMatch[1]}` : null };
+    }
+
+    function extractFromApiXml(apiText) {
+      const absId = (apiText || "").match(/arxiv\.org\/abs\/(\d{4}\.\d{5})(?:v(\d+))?/i);
+      if (absId) return { id: absId[1], version: absId[2] ? `v${absId[2]}` : null };
+
+      const oai = (apiText || "").match(/oai:arXiv\.org:(\d{4}\.\d{5})/i);
+      if (oai) return { id: oai[1], version: null };
+
+      const idOnly = (apiText || "").match(/(\d{4}\.\d{5})(?:v(\d+))?/i);
+      return idOnly ? { id:idOnly[1], version: idOnly[2] ? `v${idOnly[2]}` : null } : { id:null, version:null };
+    }
+
+    function extractFromHtml(html) {
+      const id = ((html || "").match(/(\d{4}\.\d{5})/i) || [null, null])[1];
+      const all = [...(html || "").matchAll(/v(\d+)\s*\)/gi)];
+      const maxV = all.length ? Math.max(...all.map(m => parseInt(m[1], 10))) : null;
+      return { id: id || null, version: maxV ? `v${maxV}` : null };
+    }
+
+    function gate1Decision({ pdf, html, scrape, api, pdfTrusted=true }) {
+      const problems = [];
+      const warnings = [];
+      const notes = [];
+
+      const ids = [
+        {src:"PDF", v: pdf?.id || null},
+        {src:"API", v: api?.id || null},
+        {src:"HTML", v: html?.id || null},
+        {src:"Scrape", v: scrape?.id || null},
+      ];
+      const presentIds = ids.filter(x=>x.v);
+      if (!presentIds.length) problems.push("No arXiv ID found in any source.");
+
+      const idOk = presentIds.length ? presentIds.every(x => x.v === presentIds[0].v) : false;
+      if (presentIds.length && !idOk) problems.push("ID mismatch across sources.");
+
+      const mode = (pdfTrusted && pdf?.id) ? "PDF-authoritative" : "Fallback";
+      notes.push((pdfTrusted && pdf?.id)
+        ? "PDF trusted (text or OCR) → enforcing cross-doc match."
+        : "PDF not trusted → still requiring cross-source agreement from HTML/Scrape/API."
+      );
+
+      const versions = [
+        {src:"PDF", v: pdf?.version || null},
+        {src:"API", v: api?.version || null},
+        {src:"HTML", v: html?.version || null},
+        {src:"Scrape", v: scrape?.version || null},
+      ];
+
+      const pdfV = (pdfTrusted ? (pdf?.version || null) : null);
+
+      if (pdfV) {
+        for (const x of versions) {
+          if (x.src !== "PDF") {
+            if (x.v && x.v !== pdfV) problems.push(`Version mismatch vs PDF: ${x.src}=${x.v}, PDF=${pdfV}`);
+            if (!x.v && (x.src === "HTML" || x.src === "API")) warnings.push(`${x.src} version missing (cannot fully confirm from that source).`);
+          }
+        }
+      } else {
+        if (html?.version && scrape?.version && html.version !== scrape.version) {
+          problems.push(`Version mismatch (PDF not used): HTML=${html.version}, Scrape=${scrape.version}`);
+        }
+        if (!html?.version) warnings.push("HTML version missing (cannot fully confirm from that source).");
+        if (!api?.version) warnings.push("API version missing (cannot fully confirm from that source).");
+        if (!pdf?.version) warnings.push("PDF version missing (cannot fully confirm from that source).");
+      }
+
+      const chosenId = (pdfTrusted && pdf?.id) ? pdf.id : (html?.id || scrape?.id || api?.id || pdf?.id || null);
+      const chosenV  = (pdfV) ? pdfV : (html?.version || scrape?.version || api?.version || pdf?.version || null);
+
+      return { ok: problems.length===0, problems, warnings, notes, mode, chosenId, chosenV };
+    }
+
+    function extractTitleFromHtml(htmlText) {
+      const metaOg = (htmlText || "").match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i);
+      if (metaOg) return cleanSpaces(metaOg[1]);
+
+      const metaTitle = (htmlText || "").match(/<meta[^>]+name=["']citation_title["'][^>]+content=["']([^"']+)["']/i);
+      if (metaTitle) return cleanSpaces(metaTitle[1]);
+
+      const titleTag = (htmlText || "").match(/<title[^>]*>(.*?)<\/title>/is);
+      if (titleTag) return cleanSpaces(titleTag[1]);
+
+      return null;
+    }
+
+    function normalizeTitleForCompare(t) {
+      if (!t) return "";
+      let s = cleanSpaces(t);
+      s = s.replace(/\((?:\s*(?:preprint|extended abstract)\s*)\)/ig, "");
+      s = s.replace(/\b(?:preprint|extended abstract)\b/ig, "");
+      s = s.replace(/\$/g, "");
+      s = s.replace(/\\times/gi, "×");
+      s = s.replace(/\s*×\s*/g, "×");
+      s = s.replace(/[–—]/g, "-");
+      s = s.replace(/\s*-\s*/g, "-");
+      s = s.replace(/[“”]/g, '"').replace(/[’]/g, "'");
+      return s.toLowerCase().replace(/\s+/g, " ").trim();
+    }
+
+    function titlesMeaningfullyDifferent(pdfNorm, htmlNorm) {
+      if (!pdfNorm || !htmlNorm) return true;
+      if (pdfNorm === htmlNorm) return false;
+      if (pdfNorm.includes(htmlNorm) || htmlNorm.includes(pdfNorm)) return false;
+
+      const a = new Set(pdfNorm.split(/\s+/).filter(w => w.length > 2));
+      const b = new Set(htmlNorm.split(/\s+/).filter(w => w.length > 2));
+      const inter = [...a].filter(x => b.has(x)).length;
+      const union = new Set([...a, ...b]).size;
+      const jacc = union ? inter / union : 0;
+
+      return jacc < 0.45;
+    }
+
+    function stripEmails(s){
+      return (s||"").replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "");
+    }
+    function stripTrailingMarkers(s){
+      return (s||"").replace(/(\s*[∗*†‡✉]+\s*)+$/g, "").trim();
+    }
+
+    function extractAbstractFromTextGeneric(text){
+      if(!text) return null;
+      const t = (text || "").replace(/\r/g, "\n");
+      const m = t.match(/\bAbstract\b([\s\S]*?)(?:\bKeywords\b\s*[:.—-]|(?:\n\s*Index Terms\b)|\n\s*1\s+Introduction\b|\Z)/i);
+      if(!m) return null;
+      let abs = cleanSpaces(m[1]);
+      abs = stripEmails(abs);
+      abs = stripTrailingMarkers(abs);
+      return abs || null;
+    }
+
+    // Keyword guard: ONLY short "Keywords/Index Terms" line
+    function extractKeywordsFromTextGeneric(text){
+      if(!text) return [];
+      const t = (text || "").replace(/\r/g, "\n");
+
+      // catches: Keywords:, Keywords.—, Index Terms—, Key words:
+      const m = t.match(/\b(?:Keywords|Key\s*words|Index\s*Terms)\b\s*[:.—-]\s*([^\n]{0,220})/i);
+      if(!m) return [];
+
+      const line = cleanSpaces(m[1] || "");
+      if (!line || line.length > 220) return [];
+
+      const parts = line.split(/,|;|\u2022|\u00B7/).map(x => x.trim()).filter(Boolean);
+      return parts.filter(k => k.length > 1 && k.length <= 140);
+    }
+
+    function extractAbstractFromHtml(htmlText){
+      const metaDesc = (htmlText || "").match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i);
+      if (metaDesc) return stripTrailingMarkers(stripEmails(cleanSpaces(metaDesc[1])));
+
+      const t = (htmlText || "");
+      const m = t.match(/>Abstract<([\s\S]*?)(?:>Subjects<|>Comments<|>Journal reference<|>DOI<|<\/section>|<\/div>)/i);
+      if (m){
+        const tmp = m[1].replace(/<[^>]+>/g, " ");
+        return stripTrailingMarkers(stripEmails(cleanSpaces(tmp)));
+      }
+      return null;
+    }
+
+    function extractKeywordsFromHtml(htmlText){
+      const metaKw = (htmlText || "").match(/<meta[^>]+name=["']keywords["'][^>]+content=["']([^"']+)["']/i);
+      if (metaKw){
+        return metaKw[1].split(/,|;/).map(s=>cleanSpaces(s)).filter(Boolean);
+      }
+      return [];
+    }
+
+    function parseApiAuthorsAffils(apiXmlText){
+      try{
+        const doc = new DOMParser().parseFromString(apiXmlText, "application/xml");
+
+        const authorNodes = [
+          ...doc.querySelectorAll("authors > author"),
+          ...doc.querySelectorAll("author"),
+          ...doc.querySelectorAll("contrib-group contrib"),
+        ];
+
+        const authors = [];
+        for (const n of authorNodes){
+          const name =
+            cleanSpaces(n.querySelector("name")?.textContent) ||
+            cleanSpaces([
+              n.querySelector("given-name, given-names")?.textContent,
+              n.querySelector("surname")?.textContent
+            ].filter(Boolean).join(" ")) ||
+            cleanSpaces(n.textContent);
+
+          if (!name) continue;
+          if (name.length < 3) continue;
+          if (/abstract|keywords|arxiv|http/i.test(name)) continue;
+          if (!authors.includes(name)) authors.push(name);
+        }
+
+        const affNodes = [
+          ...doc.querySelectorAll("affiliations > affiliation"),
+          ...doc.querySelectorAll("affiliation"),
+          ...doc.querySelectorAll("aff"),
+        ];
+
+        const affiliations = [];
+        for (const a of affNodes){
+          const txt = cleanSpaces(a.textContent);
+          if (!txt) continue;
+          if (txt.length < 6) continue;
+          if (txt.length > 600) continue;
+          if (!affiliations.includes(txt)) affiliations.push(txt);
+        }
+
+        return { ok:true, authors, affiliations };
+      } catch(e){
+        return { ok:false, authors:[], affiliations:[], error: String(e?.message || e) };
+      }
+    }
+
+    // ========= OCR =========
+    function makeOcrProgressLogger(prefix){
+      return (m) => {
+        if (m && m.status) {
+          const pct = m.progress != null ? ` ${(m.progress*100).toFixed(0)}%` : "";
+          appendLog(`${prefix}${m.status}${pct}`);
+        }
+      };
+    }
+
+    async function getPdfDocForOcr(){
+      // WORKER OFF to avoid ArrayBuffer detach errors
+      const loadingTask = pdfjsLib.getDocument({
+        data: getSafePdfBytes(),
+        disableWorker: true
+      });
+      return await loadingTask.promise;
+    }
+
+    function thresholdCanvas(ctx, w, h, thr=175){
+      const img = ctx.getImageData(0,0,w,h);
+      const d = img.data;
+      for (let i=0;i<d.length;i+=4){
+        const r=d[i], g=d[i+1], b=d[i+2];
+        const lum = 0.2126*r + 0.7152*g + 0.0722*b;
+        const v = lum > thr ? 255 : 0;
+        d[i]=d[i+1]=d[i+2]=v;
+        d[i+3]=255;
+      }
+      ctx.putImageData(img,0,0);
+    }
+
+    async function ocrPage(pageNum, {scale=3.0, thr=175}={}){
+      const key = `p${pageNum}@${scale}@${thr}`;
+      if (state.ocrCache.has(key)) return state.ocrCache.get(key);
+
+      const pdf = await getPdfDocForOcr();
+      const page = await pdf.getPage(pageNum);
+      const viewport = page.getViewport({ scale });
+
+      const c = document.createElement("canvas");
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      c.width = Math.floor(viewport.width);
+      c.height = Math.floor(viewport.height);
+
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      thresholdCanvas(ctx, c.width, c.height, thr);
+
+      const dataUrl = c.toDataURL("image/png");
+
+      appendLog(`⏳ OCR page ${pageNum} (scale=${scale}, thr=${thr})...`);
+      const res = await Tesseract.recognize(
+        dataUrl,
+        "eng",
+        { logger: makeOcrProgressLogger(`OCR p${pageNum}: `) }
+      );
+
+      const t = cleanSpaces(res?.data?.text || "");
+      state.ocrCache.set(key, t);
+      return t;
+    }
+
+    async function ocrPages(pages, opts){
+      const started = performance.now();
+      let all = "";
+      for (const p of pages){
+        const t = await ocrPage(p, opts);
+        all += "\n" + t;
+      }
+      const tookMs = Math.round(performance.now() - started);
+      return { text: cleanSpaces(all), tookMs };
+    }
+
+    function findAbstractPageHint(text){
+      const t = (text||"").toLowerCase();
+      return t.includes("abstract");
+    }
+
+    async function targetedOcrForAbstractKeywords(maxPages=10){
+      const pdf = await getPdfDocForOcr();
+      const n = Math.min(maxPages, pdf.numPages);
+
+      let p1 = await ocrPage(1, { scale: 3.0, thr: 175 });
+      if (findAbstractPageHint(p1)) {
+        const pages = [1,2,3].filter(p => p <= n);
+        const res = await ocrPages(pages, { scale: 3.0, thr: 175 });
+        return { ...res, pagesUsed: pages, reason: "Abstract hinted on p1 → OCR p1–p3" };
+      }
+
+      for (const p of [2,3,4,5].filter(p => p <= n)) {
+        const t = await ocrPage(p, { scale: 3.0, thr: 175 });
+        if (findAbstractPageHint(t)) {
+          const pages = [p-1,p,p+1,p+2].filter(x => x >= 1 && x <= n);
+          const res = await ocrPages(pages, { scale: 3.0, thr: 175 });
+          return { ...res, pagesUsed: pages, reason: `Abstract hinted on p${p} → OCR around it` };
+        }
+      }
+
+      const pages = [];
+      for (let p=1; p<=Math.min(6,n); p++) pages.push(p);
+      const res = await ocrPages(pages, { scale: 3.0, thr: 175 });
+      return { ...res, pagesUsed: pages, reason: "No abstract hint found → fallback OCR p1–p6" };
+    }
+
+    function extractTitleFromPdfTextLike(text){
+      if (!text) return null;
+      let t = cleanSpaces(text);
+      t = t.replace(/arXiv:\s*\d{4}\.\d{5}v?\d*/ig, " ").trim();
+      const absIdx = t.toLowerCase().indexOf(" abstract ");
+      if (absIdx > 0) t = t.slice(0, absIdx);
+
+      const header = t.slice(0, 350);
+      const noEmails = header.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, " ");
+      const parts = noEmails.split(/  |\n/).map(s => cleanSpaces(s)).filter(Boolean);
+
+      const candidates = parts.filter(c =>
+        c.length > 18 &&
+        !/university|institute|department|college|school|laboratory|inc\b|ltd\b/i.test(c) &&
+        !/keywords\b/i.test(c) &&
+        !/author|authors|submitted|received|accepted/i.test(c)
+      );
+      candidates.sort((a,b) => b.length - a.length);
+      return candidates[0] || null;
+    }
+
+    // ========= XML =========
+    function makeAuthorXml(authorName, seq){
+      const parts = cleanSpaces(authorName).split(" ").filter(Boolean);
+      const surname = parts.length ? parts[parts.length-1] : authorName;
+      const given = parts.length > 1 ? parts.slice(0, -1).join(" ") : "";
+      const initials = given ? given.split(/\s+/).map(w => w[0].toUpperCase() + ".").join("") : "";
+
+      return `
+<author seq="${seq}">
+  ${initials ? `<ce:initials>${escapeXml(initials)}</ce:initials>` : ``}
+  <ce:surname>${escapeXml(surname)}</ce:surname>
+  ${given ? `<ce:given-name>${escapeXml(given)}</ce:given-name>` : ``}
+</author>`.trim();
+    }
+
+    function makeAffXml(affText){
+      return `
+<affiliation>
+  <ce:source-text>${escapeXml(affText)}</ce:source-text>
+</affiliation>`.trim();
+    }
+
+    function downloadTextFile(filename, content, mime){
+      const blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url), 500);
+    }
+
+    function generateXML(){
+      const id = verified.arxivId || "unknown";
+      const v = verified.version || "";
+      const idFull = `${id}${v}`;
+
+      const title = verified.title || "";
+      const abs = verified.abstract || "";
+      const kws = verified.keywords || [];
+      const authors = verified.authors || [];
+      const affs = verified.affiliations || [];
+
+      const authorXml = authors.map((a,i)=>makeAuthorXml(a, i+1)).join("\n");
+      const affXml = affs.length ? affs.map(a => makeAffXml(a)).join("\n") : "";
+      const kwXml = kws.length ? kws.map(k => `<author-keyword>${escapeXml(k)}</author-keyword>`).join("\n") : "";
+      const now = new Date().toISOString();
+
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<units xmlns="http://www.elsevier.com/xml/ani/ani" xmlns:ce="http://www.elsevier.com/xml/ani/common">
+  <unit type="ARTICLE">
+    <unit-info>
+      <unit-id>1</unit-id>
+      <order-id>unknown</order-id>
+      <parcel-id>none</parcel-id>
+      <supplier-id>4</supplier-id>
+      <timestamp>${now}</timestamp>
+    </unit-info>
+
+    <unit-content>
+      <bibrecord>
+        <item-info>
+          <status state="new"/>
+          <itemidlist>
+            <itemid idtype="ARXIV">${escapeXml(idFull)}</itemid>
+          </itemidlist>
+        </item-info>
+
+        <head>
+          <citation-info>
+            <citation-type code="ar"/>
+            <citation-language xml:lang="ENG"/>
+            <abstract-language xml:lang="ENG"/>
+            ${kwXml ? `<author-keywords>\n${kwXml}\n</author-keywords>` : ``}
+          </citation-info>
+
+          <citation-title>
+            <titletext xml:lang="ENG" original="y">${escapeXml(title)}</titletext>
+          </citation-title>
+
+          ${authors.length ? `<author-group seq="1">
+${authorXml}
+${affXml}
+</author-group>` : ``}
+
+          ${abs ? `<abstracts>
+  <abstract original="y" xml:lang="ENG">
+    <ce:para>${escapeXml(abs)}</ce:para>
+  </abstract>
+</abstracts>` : ``}
+
+          <source srcid="???"/>
+        </head>
+
+        <tail/>
+      </bibrecord>
+    </unit-content>
+  </unit>
+</units>`;
+
+      downloadTextFile(`arXiv_${idFull}.xml`, xml, "application/xml");
+    }
+
+    function validateXML(){
+      alert("Schema validation comes next. UI is ready — we’ll add XSD validation after XML output is stable.");
+    }
+
+    // ========= MANUAL OCR =========
+    async function manualOcrPages110(){
+      if (!state.blobs.pdfBytes) return;
+      $("manualOcrBtn").disabled = true;
+      appendLog("=== Manual OCR p1–10 started ===");
+      try{
+        const pdf = await getPdfDocForOcr();
+        const pages = [];
+        for (let p=1; p<=Math.min(10, pdf.numPages); p++) pages.push(p);
+        const res = await ocrPages(pages, { scale: 3.0, thr: 175 });
+        state.lastOcrText = res.text;
+        appendLog(`Manual OCR complete (${res.tookMs}ms). Text length=${res.text.length}`);
+      } catch(e){
+        appendLog("Manual OCR error: " + (e?.message || e));
+      } finally {
+        $("manualOcrBtn").disabled = false;
+      }
+    }
+
+    // ========= PIPELINE =========
+    async function runPipeline(){
+      const runBtn = $("runBtn");
+      runBtn.disabled = true;
+
+      try{
+        const file = $("zipInput").files[0];
+        if (!file) { alert("Upload a ZIP first"); return; }
+
+        resetGateCards();
+        $("output").textContent = "ZIP loaded.\n";
+        appendLog("Running gates...");
+
+        Object.assign(verified, {
+          arxivId:null, version:null, confirmed:false, title:null, abstract:null,
+          keywords:[], authors:[], affiliations:[], notes:[]
+        });
+        renderVerifiedInfo();
+
+        const zip = await JSZip.loadAsync(file);
+        state.zip = zip;
+
+        const list = $("fileList");
+        list.innerHTML = "";
+        Object.keys(zip.files).forEach(f => {
+          const li = document.createElement("li");
+          li.textContent = f;
+          list.appendChild(li);
+        });
+
+        // Gate 0 — presence
+        state.files.api = findFile(zip, /_Api\.xml$/i);
+        state.files.html = findFile(zip, /\.html$/i);
+        state.files.scrape = findFile(zip, /_Scrapping\.xml$/i);
+        state.files.pdf = findFile(zip, /\.pdf$/i);
+
+        const missing = [];
+        if (!state.files.api) missing.push("API XML (_Api.xml)");
+        if (!state.files.html) missing.push("HTML (.html)");
+        if (!state.files.scrape) missing.push("Scraping XML (_Scrapping.xml)");
+        if (!state.files.pdf) missing.push("PDF (.pdf)");
+
+        if (missing.length){
+          appendLog("✖ Gate 0 FAILED");
+          addGateCard({ name:"Gate 0 — Support Docs Present", status:"FAIL", bodyLines:["Missing:", ...missing.map(m=>"✖ "+m)] });
+          $("viewerStatus").textContent = "Viewer not loaded: missing required support docs.";
+          return;
+        }
+
+        addGateCard({
+          name: "Gate 0 — Support Docs Present",
+          status: "PASS",
+          bodyLines: ["✔ PDF present", "✔ HTML present", "✔ API XML present", "✔ Scrape XML present"]
+        });
+
+        appendLog("✔ Gate 0 PASSED (all support docs present)");
+        appendLog("⏳ Loading support docs into viewer...");
+
+        cleanupBlobUrls();
+        state.ocrCache.clear();
+        state.lastOcrText = "";
+
+        // Load data
+        const rawPdfBytes = await state.files.pdf.async("uint8array");
+        state.blobs.pdfBytes = cloneU8(rawPdfBytes);
+
+        state.htmlText         = await state.files.html.async("string");
+        state.blobs.apiText    = await state.files.api.async("string");
+        state.blobs.scrapeText = await state.files.scrape.async("string");
+
+        const htmlBlob = new Blob([state.htmlText], { type:"text/html;charset=utf-8" });
+        state.blobs.htmlUrl = URL.createObjectURL(htmlBlob);
+        $("htmlFrame").src = state.blobs.htmlUrl;
+
+        $("apiPane").textContent = state.blobs.apiText;
+        $("scrapePane").textContent = state.blobs.scrapeText;
+
+        await loadPdfViewer();
+        $("viewerStatus").textContent = "Support docs loaded (PDF.js/HTML/XML tabs ready).";
+        $("manualOcrBtn").disabled = false;
+        appendLog("✔ Viewer loaded (PDF.js + HTML/XML)");
+
+        const api = extractFromApiXml(state.blobs.apiText);
+        const html = extractFromHtml(state.htmlText);
+        const scrape = extractVersionFromScrapeXml(state.blobs.scrapeText);
+
+        // Gate 0.5 — PDF trust STRICT (text OR OCR must find arXiv)
+        appendLog("⏳ Reading PDF text (pages 1–3)...");
+        let pdf = { id:null, version:null };
+        let pdfText13 = "";
+        let pdfTrusted = false;
+        let pdfTrustedVia = "none";
+        let readability = {charCount:0, wordCount:0, uniqueCharRatio:0, looksGarbage:false, readable:false};
+
+        const forceOcr = $("forceOcr").checked;
+        const ocrPagesN = Math.max(1, Math.min(12, parseInt($("ocrPagesN").value || "3", 10)));
+
+        let ocrUsed = false;
+        let ocrText = "";
+        let ocrTookMs = 0;
+
+        try{
+          pdfText13 = await extractPdfTextFromBytes(3);
+          readability = assessPdfReadability(pdfText13);
+
+          if (!forceOcr && readability.readable){
+            const found = extractArxivIdFromText(pdfText13);
+            if (found?.id){
+              pdf = found;
+              pdfTrusted = true;
+              pdfTrustedVia = "text";
+              appendLog(`✔ PDF text found arXiv: ${pdf.id}${pdf.version || ""}`);
+            }
+          }
+
+          if (!pdfTrusted){
+            ocrUsed = true;
+            const pages = Array.from({length: ocrPagesN}, (_,i)=>i+1);
+            appendLog(`⚠ OCR for ID (p1–p${ocrPagesN})...`);
+            const res = await ocrPages(pages, { scale: 3.0, thr: 175 });
+            ocrText = res.text || "";
+            ocrTookMs = res.tookMs;
+
+            const foundOcr = extractArxivIdFromText(ocrText);
+            if (foundOcr?.id){
+              pdf = foundOcr;
+              pdfTrusted = true;
+              pdfTrustedVia = "ocr";
+              appendLog(`✔ OCR found arXiv: ${pdf.id}${pdf.version || ""} (OCR time: ${ocrTookMs}ms)`);
+            } else {
+              appendLog(`⚠ OCR did NOT find arXiv on p1–p${ocrPagesN} (OCR time: ${ocrTookMs}ms)`);
+            }
+          }
+        } catch(e){
+          appendLog("ERROR in PDF/OCR step: " + (e?.message || e));
+          pdfTrusted = false;
+        }
+
+        addGateCard({
+          name: "Gate 0.5 — PDF Trust Check (STRICT + OCR)",
+          status: pdfTrusted ? "PASS" : "WARN",
+          bodyLines: [
+            `text chars: ${readability.charCount}`,
+            `text words: ${readability.wordCount}`,
+            `uniqueCharRatio: ${readability.uniqueCharRatio}`,
+            readability.looksGarbage ? "⚠ text looks garbled" : "✔ text looks normal (if present)",
+            ocrUsed ? `OCR attempted: yes (${ocrTookMs}ms)` : "OCR attempted: no",
+            pdfTrusted ? `✔ PDF trusted via ${pdfTrustedVia} (arXiv detected)` : "⚠ PDF not trusted → fallback still requires cross-source agreement"
+          ],
+          verifiedLine: pdfTrusted ? `✔ PDF TRUSTED (${pdfTrustedVia.toUpperCase()})` : "⚠ PDF NOT TRUSTED"
+        });
+
+        // Gate 1 — ID/version confirmation
+        const g1 = gate1Decision({ pdf, html, scrape, api, pdfTrusted });
+
+        addGateCard({
+          name: "Gate 1 — arXiv ID & Version (Comprehensive Confirm)",
+          status: g1.ok ? (g1.warnings.length ? "WARN" : "PASS") : "FAIL",
+          bodyLines: [
+            `PDF:    id=${pdf?.id || "?"}, version=${pdf?.version || "(none)"}`,
+            `API:    id=${api?.id || "?"}, version=${api?.version || "(none)"}`,
+            `HTML:   id=${html?.id || "?"}, version=${html?.version || "(none)"}`,
+            `Scrape: id=${scrape?.id || "?"}, version=${scrape?.version || "(none)"}`,
+            `Mode: ${g1.mode}`,
+            ...g1.notes.map(n => "Note: " + n),
+            ...g1.warnings.map(w => "WARN: " + w),
+            ...(g1.ok ? [] : g1.problems.map(p => "✖ " + p))
+          ],
+          verifiedLine: g1.ok ? `✔ Gate 1 PASSED → arXiv:${g1.chosenId}${g1.chosenV || ""}` : "✖ HOLD: ID/version not confirmed"
+        });
+
+        if (!g1.ok){
+          setVerified({
+            arxivId: g1.chosenId || null,
+            version: g1.chosenV || null,
+            confirmed: false,
+            notes: [...(g1.problems||[]), ...(g1.warnings||[])]
+          });
+          return;
+        }
+
+        setVerified({
+          arxivId: g1.chosenId || null,
+          version: g1.chosenV || null,
+          confirmed: true,
+          notes: [
+            `Gate 1 mode: ${g1.mode}`,
+            ...(g1.warnings || [])
+          ]
+        });
+
+        // Gate 2 — Title
+        const htmlTitle = extractTitleFromHtml(state.htmlText);
+        let selectedTitle = htmlTitle || null;
+        let titleNote = "⚠ PDF not trusted → SELECT HTML title";
+
+        addGateCard({
+          name: "Gate 2 — Title Decision (Rules Applied)",
+          status: selectedTitle ? "PASS" : "FAIL",
+          bodyLines: [
+            `PDF title (clean): (not used)`,
+            `HTML title:       ${htmlTitle || "?"}`,
+            titleNote,
+            `Selected:         ${selectedTitle || "(none)"}`
+          ],
+          verifiedLine: selectedTitle ? "✔ Gate 2 PASSED" : "✖ Gate 2 FAILED"
+        });
+
+        setVerified({ title: selectedTitle });
+
+        // Gate 3 — Abstract + Keywords
+        let abs = extractAbstractFromHtml(state.htmlText) || null;
+        let kws = extractKeywordsFromHtml(state.htmlText) || [];
+
+        // If HTML doesn't provide keywords, try OCR targeted (WORKER OFF safe)
+        if (!kws.length){
+          appendLog("⏳ Gate 3 OCR: attempt extract Keywords from PDF scan...");
+          const ocrInfo = await targetedOcrForAbstractKeywords(10);
+          state.lastOcrText = ocrInfo.text || "";
+          kws = extractKeywordsFromTextGeneric(ocrInfo.text);
+          if (!abs) abs = extractAbstractFromTextGeneric(ocrInfo.text) || abs;
+        }
+
+        abs = abs ? stripTrailingMarkers(stripEmails(cleanSpaces(abs))) : null;
+
+        addGateCard({
+          name: "Gate 3 — Abstract + Keywords (Fixed Keyword Guard)",
+          status: abs ? (kws.length ? "PASS" : "WARN") : "WARN",
+          bodyLines: [
+            abs ? "Abstract: captured" : "Abstract: NOT found",
+            kws.length ? ("Keywords: " + kws.join(", ")) : "Keywords: NOT found"
+          ],
+          verifiedLine: abs ? "✔ Abstract OK" : "⚠ Abstract missing"
+        });
+
+        setVerified({ abstract: abs, keywords: kws });
+
+        // Gate 4 — Authors/Affils (API)
+        const apiAA = parseApiAuthorsAffils(state.blobs.apiText);
+
+        addGateCard({
+          name: "Gate 4 — Authors & Affiliations (API)",
+          status: (apiAA.ok && apiAA.authors.length) ? "PASS" : "WARN",
+          bodyLines: [
+            `Authors: ${apiAA.authors.length}`,
+            ...apiAA.authors.slice(0, 12).map(a => "• " + a),
+            `Affiliations: ${apiAA.affiliations.length}`,
+            ...apiAA.affiliations.slice(0, 8).map(a => "• " + a),
+          ].filter(Boolean),
+          verifiedLine: apiAA.authors.length ? "✔ API author order preserved" : "⚠ No authors found in API XML"
+        });
+
+        setVerified({ authors: apiAA.authors, affiliations: apiAA.affiliations });
+
+        appendLog("✔ Pipeline complete. Next: Generate XML → then schema validation.");
+
+      } catch(e){
+        appendLog("ERROR: " + (e?.message || e));
+      } finally {
+        $("runBtn").disabled = false;
+        switchTab(state.currentTab);
+      }
+    }
+
+    // start clean
+    resetUI();
+  </script>
+</body>
+</html>
